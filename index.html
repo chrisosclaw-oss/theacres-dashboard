@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="refresh" content="300">
+<title>The Acres · Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0d0f18; --s1:#141722; --s2:#1c2035; --s3:#232845;
+  --border:#2a2f4a; --text:#e4e7f0; --muted:#7a7f9a;
+  --accent:#4f8ef7; --green:#27ae60; --orange:#e67e22;
+  --red:#c0392b; --yellow:#f1c40f; --purple:#8e44ad;
+  --pf:#e8402a;
+  --C:#4f8ef7; --E:#2ecc71; --F:#f39c12; --H:#a855f7;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.6;}
+a{color:var(--accent);text-decoration:none;} a:hover{text-decoration:underline;}
+::-webkit-scrollbar{width:6px;height:6px;} ::-webkit-scrollbar-track{background:var(--bg);} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* LAYOUT */
+.header{background:var(--s1);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.header h1{font-size:17px;font-weight:700;} .header h1 em{color:var(--accent);font-style:normal;}
+.header-meta{color:var(--muted);font-size:11px;text-align:right;line-height:1.8;}
+.header-meta strong{color:var(--text);}
+.nav{background:var(--s1);border-bottom:1px solid var(--border);padding:0 28px;display:flex;gap:4px;}
+.nav a{padding:10px 14px;font-size:12px;color:var(--muted);border-bottom:2px solid transparent;display:inline-block;cursor:pointer;}
+.nav a:hover,.nav a.active{color:var(--text);border-bottom-color:var(--accent);text-decoration:none;}
+.main{max-width:1500px;margin:0 auto;padding:24px 28px;}
+.section{margin-bottom:40px;}
+.section-title{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.card-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px;}
+
+/* SUMMARY CARDS */
+.scard{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px;cursor:pointer;transition:border-color .2s,transform .1s;}
+.scard:hover{transform:translateY(-1px);}
+.scard.in-target{border-color:rgba(39,174,96,.4);}
+.scard.near-target{border-color:rgba(230,126,34,.4);}
+.scard.out-target{border-color:rgba(192,57,43,.3);}
+.scard-type{font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-weight:600;}
+.scard-price{font-size:26px;font-weight:800;margin-bottom:4px;letter-spacing:-0.5px;}
+.scard-status{font-size:12px;margin-bottom:8px;}
+.scard-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
+.scard-sub{font-size:11px;color:var(--muted);margin-top:6px;}
+.in-target .scard-status{color:var(--green);font-weight:600;}
+.near-target .scard-status{color:var(--orange);font-weight:600;}
+.out-target .scard-status{color:var(--red);font-weight:600;}
+
+/* ALERT BANNER */
+.alert{background:linear-gradient(135deg,#e67e2210,#e67e2205);border:1px solid #e67e2230;border-radius:10px;padding:12px 16px;font-size:12px;margin-bottom:24px;}
+.alert strong{color:var(--orange);}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;background:var(--s1);}
+thead th{background:var(--s2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.8px;padding:9px 12px;text-align:left;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--border);}
+tbody td{padding:9px 12px;border-top:1px solid var(--border);vertical-align:middle;}
+tbody tr:hover td{background:var(--s2);}
+.row-hot td:first-child{border-left:3px solid var(--green);}
+.row-hot{background:linear-gradient(90deg,rgba(39,174,96,.04),transparent);}
+.price-cell{font-weight:700;white-space:nowrap;color:var(--text);}
+.muted{color:var(--muted);}
+.agent-cell{white-space:nowrap;font-size:12px;}
+.agency-cell{font-size:11px;}
+.title-cell{font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.type-dot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;font-size:10px;font-weight:800;color:#fff;}
+.type-dot.sm{width:18px;height:18px;font-size:9px;}
+.pf-btn{background:var(--pf);color:#fff!important;padding:3px 9px;border-radius:5px;font-size:10px;font-weight:700;white-space:nowrap;display:inline-block;}
+.pf-btn:hover{background:#c0321f;text-decoration:none!important;}
+.hist-btn{background:var(--s3);border:1px solid var(--border);color:var(--muted);padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;margin-left:4px;}
+.hist-btn:hover{background:var(--s2);color:var(--text);}
+.dom{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--s2);color:var(--muted);}
+.dom-fresh{background:rgba(39,174,96,.15);color:var(--green)!important;}
+.dom-old{background:rgba(192,57,43,.1);color:#e57373!important;}
+
+/* FILTERS */
+.filter-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+.filter-btn{background:var(--s2);border:1px solid var(--border);color:var(--muted);padding:5px 14px;border-radius:20px;font-size:11px;cursor:pointer;transition:all .15s;}
+.filter-btn:hover,.filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.search-input{background:var(--s2);border:1px solid var(--border);color:var(--text);padding:5px 12px;border-radius:20px;font-size:12px;outline:none;min-width:180px;}
+.search-input:focus{border-color:var(--accent);}
+.count-badge{background:var(--s3);border-radius:4px;padding:1px 7px;font-size:10px;color:var(--muted);margin-left:6px;}
+
+/* CHART CONTAINERS */
+.chart-container{position:relative;width:100%;}
+.chart-container canvas{width:100%!important;}
+
+/* CONTACTS */
+.contacts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;}
+.ccard{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.c-wait{border-left:3px solid var(--orange);}
+.c-replied{border-left:3px solid var(--accent);}
+.c-arch{opacity:.55;}
+.ccard-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.ccard-name{font-size:15px;font-weight:700;}
+.ccard-meta{font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.badge{border-radius:20px;padding:2px 10px;font-size:10px;font-weight:700;}
+.b-wait{background:rgba(230,126,34,.15);color:var(--orange);}
+.b-replied{background:rgba(79,142,247,.15);color:var(--accent);}
+.b-arch{background:#ffffff0d;color:var(--muted);}
+.b-active{background:rgba(39,174,96,.15);color:var(--green);}
+.dl{display:inline-block;margin:4px 0 6px;font-size:11px;padding:2px 8px;border-radius:4px;font-weight:600;}
+.dl.overdue{background:rgba(192,57,43,.2);color:#e57373;}
+.dl.today{background:rgba(192,57,43,.3);color:#ff6b6b;}
+.dl.soon{background:rgba(230,126,34,.15);color:var(--orange);}
+.dl.ok{background:var(--s2);color:var(--muted);}
+.cmessages{margin-top:10px;display:flex;flex-direction:column;gap:4px;}
+.cmsg{font-size:11px;line-height:1.5;}
+.clabel{color:var(--muted);font-weight:600;margin-right:4px;}
+.ctext{color:var(--muted);}
+.creply{color:var(--text);}
+.ctime{color:var(--muted);font-size:10px;margin-left:4px;}
+.cnote{margin-top:8px;font-size:10px;color:var(--muted);background:var(--s2);border-radius:6px;padding:8px;border-left:2px solid var(--border);}
+
+/* ARCHIVE */
+.arch-list{display:flex;flex-direction:column;gap:6px;}
+.arch-row{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:10px 14px;display:grid;grid-template-columns:140px 90px 1fr;gap:12px;align-items:center;font-size:11px;opacity:.7;}
+.arch-name{font-weight:700;color:var(--text);opacity:1;}
+.arch-date{color:var(--muted);}
+.arch-reason{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* PRICE HISTORY */
+.hist-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;}
+.hist-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.hist-prices{font-weight:600;font-size:12px;}
+.hist-change{font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;}
+.hist-change.drop{background:rgba(39,174,96,.15);color:var(--green);}
+.hist-change.rise{background:rgba(192,57,43,.1);color:#e57373;}
+.hist-meta{color:var(--muted);font-size:11px;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:#00000080;z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:24px;width:90%;max-width:600px;max-height:80vh;overflow-y:auto;}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:16px;display:flex;justify-content:space-between;}
+.modal-close{cursor:pointer;color:var(--muted);font-size:18px;}
+
+/* TABS */
+.page-section{display:none;}
+.page-section.active{display:block;}
+
+@media(max-width:900px){
+  .grid4{grid-template-columns:1fr 1fr;}
+  .grid2,.grid3{grid-template-columns:1fr;}
+  .arch-row{grid-template-columns:1fr 1fr;}
+  .arch-reason{display:none;}
+  .main{padding:14px;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🏡 <em>The Acres</em> &nbsp;·&nbsp; Dashboard</h1>
+    <div style="color:var(--muted);font-size:11px;margin-top:2px;">5BR Villas · Dubai Land · Nassim</div>
+  </div>
+  <div class="header-meta">
+    <div>⟳ Auto-refresh 5min &nbsp;|&nbsp; Généré <strong>13/03/2026 02:41</strong></div>
+    <div>Dernier scrape : <strong>2026-03-12 10:04</strong></div>
+  </div>
+</div>
+
+<div class="nav">
+  <a class="active" onclick="showPage('overview')">📊 Overview</a>
+  <a onclick="showPage('listings')">🏠 Listings</a>
+  <a onclick="showPage('analytics')">📈 Analytics</a>
+  <a onclick="showPage('history')">🕐 Historique prix</a>
+  <a onclick="showPage('contacts')">📞 Contacts</a>
+</div>
+
+<div class="main">
+
+<!-- ══ OVERVIEW ═══════════════════════════════════════════════════════ -->
+<div id="page-overview" class="page-section active">
+
+  <div class="alert">
+    <strong>⚠️ Données du 11/03</strong> — Scrape prévu 12h00 aujourd'hui · Munib 6.4M retiré PF (plancher C rebondi à 8.3M) · pf_15173952 reclassifié UNVERIFIED (BUA=plot suspecte)
+  </div>
+
+  <div class="section">
+    <div class="section-title">Résumé marché</div>
+    <div class="grid4">
+        <div class="scard in-target" onclick="showType('C')">
+            <div class="scard-type" style="color:#4f8ef7">Type C</div>
+            <div class="scard-price" style="color:#4f8ef7">6.40MM</div>
+            <div class="scard-status">✅ 1.60MM sous cible</div>
+            <div class="scard-meta">
+                <span>Cible : 8.00MM</span>
+                <span>51 listings</span>
+            </div>
+            <div class="scard-sub">
+                Moy : 9.54MM · BUA moy : 5,015 sqft
+            </div>
+        </div>
+        <div class="scard in-target" onclick="showType('E')">
+            <div class="scard-type" style="color:#2ecc71">Type E</div>
+            <div class="scard-price" style="color:#2ecc71">10.10MM</div>
+            <div class="scard-status">✅ 1.90MM sous cible</div>
+            <div class="scard-meta">
+                <span>Cible : 12.00MM</span>
+                <span>16 listings</span>
+            </div>
+            <div class="scard-sub">
+                Moy : 11.95MM · BUA moy : 5,986 sqft
+            </div>
+        </div>
+        <div class="scard " onclick="showType('F')">
+            <div class="scard-type" style="color:#f39c12">Type F</div>
+            <div class="scard-price" style="color:#f39c12">10.00MM</div>
+            <div class="scard-status">— Pas de cible</div>
+            <div class="scard-meta">
+                <span>Cible : —M</span>
+                <span>4 listings</span>
+            </div>
+            <div class="scard-sub">
+                Moy : 11.50MM · BUA moy : 6,460 sqft
+            </div>
+        </div>
+        <div class="scard near-target" onclick="showType('H')">
+            <div class="scard-type" style="color:#a855f7">Type H</div>
+            <div class="scard-price" style="color:#a855f7">13.07MM</div>
+            <div class="scard-status">🟡 0.07MM au-dessus</div>
+            <div class="scard-meta">
+                <span>Cible : 13.00MM</span>
+                <span>23 listings</span>
+            </div>
+            <div class="scard-sub">
+                Moy : 14.94MM · BUA moy : 8,747 sqft
+            </div>
+        </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Évolution des planchers (AED millions)</div>
+    <div class="card">
+      <div class="chart-container" style="height:280px">
+        <canvas id="floorChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Contacts actifs</div>
+    <div class="contacts-grid">
+        <div class="ccard c-arch">
+            <div class="ccard-header">
+                <span class="ccard-name">Amel</span>
+                <span class="badge b-arch">🗃️ Archivé</span>
+            </div>
+            <div class="ccard-meta">Elegance is a lifestyle · Contacté 2026-03-06 · 11,000,000 AED </div>
+            
+            <div class="cmessages">
+                <div class="cmsg"><span class="clabel">Envoyé :</span> <span class="ctext">Sure we can maybe organizer that next week</span></div>
+                <div class="cmsg"><span class="clabel">Réponse :</span> <em class="creply">Ur more then welcome anytime 👍</em> <span class="ctime">2026-03-06 22:17</span></div>
+            </div>
+            <div class="cnote">📞 12/03/2026 à 13h14 : Amel a appelé via PF UAE relay (📞 971568039731 visible dans chat Property Finder UAE à 13h14). Appel entrant non décroché ou manqué — proactive outreach depuis numéro archivé.</div>
+        </div>
+        <div class="ccard c-wait">
+            <div class="ccard-header">
+                <span class="ccard-name">Kingsley Kwofie</span>
+                <span class="badge b-wait">⏳ En attente</span>
+            </div>
+            <div class="ccard-meta">unknown · Contacté 2026-03-11 · — <a href="https://www.propertyfinder.ae/go/BCCJ7Q5QYWF7QGV2TGMGEQ69YM/en?attempt_id=M3EHrMgLpnJRxEDJjeY4WT" target="_blank" class="pf-btn">PF →</a></div>
+            <span class="dl soon">🟠 Demain (2026-03-14)</span>
+            <div class="cmessages">
+                <div class="cmsg"><span class="clabel">Envoyé :</span> <span class="ctext">Hi, following up on my inquiry for your listing. I'm ready to proceed — could you confirm the cluster location…</span></div>
+                <div class="cmsg"><span class="clabel">Réponse :</span> <em class="creply">thank you</em> <span class="ctime">2026-03-11 20:34</span></div>
+            </div>
+            <div class="cnote">✅ Check WA 12/03 à 21h09 : Kingsley a envoyé 3 messages à 20h18 (Good evening / lights working? / landlord speaking) — concerne l'appartement locatif de Nassim, PAS The Acres. Aucune réponse au cluste</div>
+        </div></div>
+  </div>
+
+</div>
+
+<!-- ══ LISTINGS ═══════════════════════════════════════════════════════ -->
+<div id="page-listings" class="page-section">
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterType('all',this)">Tous <span class="count-badge" id="cnt-all"></span></button>
+    <button class="filter-btn" onclick="filterType('C',this)" style="color:#4f8ef7">Type C</button>
+    <button class="filter-btn" onclick="filterType('E',this)" style="color:#2ecc71">Type E</button>
+    <button class="filter-btn" onclick="filterType('F',this)" style="color:#f39c12">Type F</button>
+    <button class="filter-btn" onclick="filterType('H',this)" style="color:#a855f7">Type H</button>
+    <button class="filter-btn" onclick="filterHot(this)">✅ Sous cible</button>
+    <input type="text" class="search-input" id="listSearch" placeholder="🔍 Agent, agence, notes…" oninput="searchListings()">
+  </div>
+
+  <div class="tbl-wrap">
+    <table id="listingsTable">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th onclick="sortTable(1)" style="cursor:pointer">Prix ▾</th>
+          <th>BUA</th>
+          <th>Plot</th>
+          <th>AED/sqft</th>
+          <th>Agent</th>
+          <th>Agence</th>
+          <th>Description</th>
+          <th onclick="sortTable(8)" style="cursor:pointer">DOM ▾</th>
+          <th>Liens</th>
+        </tr>
+      </thead>
+      <tbody id="listingsBody">
+        
+        <tr class="listing-row row-hot" data-type="C" data-price="6400000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">6.40MM</td>
+            <td class="muted">4,964 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,289 AED/sqft</td>
+            <td class="agent-cell">Munib Oubari </td>
+            <td class="agency-cell muted">BILLIONAIRE HOMES REAL ES</td>
+            <td class="title-cell muted">Billionaire Homes Real Estate is delighted to present you th</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-2PyJ12mOC4O.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8150000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.15MM</td>
+            <td class="muted">5,468 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,490 AED/sqft</td>
+            <td class="agent-cell">Bekhruz Nurnazarov</td>
+            <td class="agency-cell muted">MASTER HOMES PROPERTIES</td>
+            <td class="title-cell muted">Master Homes Properties is proud to present this exceptional</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16245606.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8300000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.30MM</td>
+            <td class="muted">5,000 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,660 AED/sqft</td>
+            <td class="agent-cell">Sayyad Tabrez</td>
+            <td class="agency-cell muted">R N S REAL ESTATE BROKERA</td>
+            <td class="title-cell muted">RNS Real Estate offer's you this exquisite 5 Bedrooms standa</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15060213.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8400000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.40MM</td>
+            <td class="muted">4,752 sqft</td>
+            <td class="muted">6,241 sqft</td>
+            <td class="muted">1,768 AED/sqft</td>
+            <td class="agent-cell">Armaan Hussain</td>
+            <td class="agency-cell muted">Provident Real Estate</td>
+            <td class="title-cell muted">Provident Estate is delighted to offer you this Premium Type</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16282536.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8400000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.40MM</td>
+            <td class="muted">4,752 sqft</td>
+            <td class="muted">6,241 sqft</td>
+            <td class="muted">1,768 AED/sqft</td>
+            <td class="agent-cell">—</td>
+            <td class="agency-cell muted">—</td>
+            <td class="title-cell muted"></td>
+            <td><span class="dom dom-fresh">3j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-2PjZtm7domW.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8490000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.49MM</td>
+            <td class="muted">5,083 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,670 AED/sqft</td>
+            <td class="agent-cell">Narmin Abdinova</td>
+            <td class="agency-cell muted">Driven Properties</td>
+            <td class="title-cell muted">Brought to you by Driven Properties, this 5 Bedroom Villa is</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16248779.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.50MM</td>
+            <td class="muted">4,963 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,713 AED/sqft</td>
+            <td class="agent-cell">Venera Zagidullina</td>
+            <td class="agency-cell muted">BILLIONAIRE HOMES REAL ES</td>
+            <td class="title-cell muted">Billionaire Homes Real Estate is delighted to present you th</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16254334.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.50MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">6,241 sqft</td>
+            <td class="muted">1,713 AED/sqft</td>
+            <td class="agent-cell">Yash Lakhwani</td>
+            <td class="agency-cell muted">Nine Star Properties</td>
+            <td class="title-cell muted">Nine Star Properties presents this 5-Bedroom Villa in The Ac</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2PeZoPe9xCK.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.50MM</td>
+            <td class="muted">5,306 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,602 AED/sqft</td>
+            <td class="agent-cell">Lewis Darrington</td>
+            <td class="agency-cell muted">Luxfolio Real Estate Brok</td>
+            <td class="title-cell muted">Luxfolio Real Estate is proud to present this modern 5-bedro</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16284032.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.50MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,713 AED/sqft</td>
+            <td class="agent-cell">Alaa Eddine Boulkessair</td>
+            <td class="agency-cell muted">Coldwell Banker - Dubai M</td>
+            <td class="title-cell muted">Coldwell Banker is pleased to present a stunning standalone </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2Pl6t9i1x7A.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8550000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.55MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">5,083 sqft</td>
+            <td class="muted">1,723 AED/sqft</td>
+            <td class="agent-cell">Moaaz Jabbaro</td>
+            <td class="agency-cell muted">CASABELLA LUXURY REAL EST</td>
+            <td class="title-cell muted">Exclusively presented by Casabella Luxury Real Estate, this </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2PT6rQI3U6C.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8570000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.57MM</td>
+            <td class="muted">5,081 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,687 AED/sqft</td>
+            <td class="agent-cell">Kais Aiyan</td>
+            <td class="agency-cell muted">CASABELLA LUXURY REAL EST</td>
+            <td class="title-cell muted">Exclusively presented by Casabella Luxury Real Estate, this </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16307995.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8600000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.60MM</td>
+            <td class="muted">5,037 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,707 AED/sqft</td>
+            <td class="agent-cell">Sayyad Tabrez</td>
+            <td class="agency-cell muted">R N S REAL ESTATE BROKERA</td>
+            <td class="title-cell muted">RNS Real Estate offer's you this exquisite 5 Bedrooms standa</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-14509132.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8650000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.65MM</td>
+            <td class="muted">5,560 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,556 AED/sqft</td>
+            <td class="agent-cell">Mohammed Ajjawi</td>
+            <td class="agency-cell muted">MO PROPERTIES</td>
+            <td class="title-cell muted">Mo Properties is pleased to offer this luxury 5 bedrooms Vil</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16106184.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8650000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.65MM</td>
+            <td class="muted">5,558 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,556 AED/sqft</td>
+            <td class="agent-cell">Arslan Javed</td>
+            <td class="agency-cell muted">Housess Global Real Estat</td>
+            <td class="title-cell muted">Housess Global Real Estate is delighted to present you this </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16282082.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="8900000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">8.90MM</td>
+            <td class="muted">5,126 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,736 AED/sqft</td>
+            <td class="agent-cell">Taha Majeed</td>
+            <td class="agency-cell muted">Atomic Properties</td>
+            <td class="title-cell muted">Exceptional 5-Bedroom Villa in The Acres – A Truly Unique Op</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-14902726.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9000000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.00MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">6,514 sqft</td>
+            <td class="muted">1,814 AED/sqft</td>
+            <td class="agent-cell">Ansar Zameer</td>
+            <td class="agency-cell muted">Patriot Real Estate</td>
+            <td class="title-cell muted">Patriot Real Estate proudly presents this exceptional 5-Bedr</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-2PqBgRKkI1A.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9000000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.00MM</td>
+            <td class="muted">4,908 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,834 AED/sqft</td>
+            <td class="agent-cell">Fatima Akram</td>
+            <td class="agency-cell muted">Aeon & Trisl Real Estate </td>
+            <td class="title-cell muted">Aeon & Trisl Real Estate is proud to present this modern 5-b</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2OngUDsP1Mm.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9000000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.00MM</td>
+            <td class="muted">5,138 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,752 AED/sqft</td>
+            <td class="agent-cell">—</td>
+            <td class="agency-cell muted">—</td>
+            <td class="title-cell muted"></td>
+            <td><span class="dom dom-fresh">3j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2PtMIdhHy1A.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9100000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.10MM</td>
+            <td class="muted">5,090 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,788 AED/sqft</td>
+            <td class="agent-cell">Sayyad Tabrez</td>
+            <td class="agency-cell muted">R N S REAL ESTATE BROKERA</td>
+            <td class="title-cell muted">RNS Real Estate Present's to you this astonishing 5 Bedrooms</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16256319.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9100000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.10MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,834 AED/sqft</td>
+            <td class="agent-cell">Venera Zagidullina</td>
+            <td class="agency-cell muted">BILLIONAIRE HOMES REAL ES</td>
+            <td class="title-cell muted">Billionaire Homes Real Estate is delighted to present you th</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16246368.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9149999">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.15MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,844 AED/sqft</td>
+            <td class="agent-cell">Liujing Qin</td>
+            <td class="agency-cell muted">Driven Properties</td>
+            <td class="title-cell muted">Brought to you by Driven Properties, this 5 Bedroom Villa is</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-2PUpYv2NXoO.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9197000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.20MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,853 AED/sqft</td>
+            <td class="agent-cell">Egor Larin</td>
+            <td class="agency-cell muted">Metropolitan Premium Prop</td>
+            <td class="title-cell muted">Metropolitan Premium Properties is proud to present this stu</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2PjDRz9pCoS.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9200000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.20MM</td>
+            <td class="muted">4,994 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,842 AED/sqft</td>
+            <td class="agent-cell">Mahmoud Aziz</td>
+            <td class="agency-cell muted">Haus 51 Real Estate Broke</td>
+            <td class="title-cell muted">Haus 51 Real Estate is delighted to offer this stunning luxu</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16158574.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9200000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.20MM</td>
+            <td class="muted">4,994 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,842 AED/sqft</td>
+            <td class="agent-cell">Calin Indrecan</td>
+            <td class="agency-cell muted">MO PROPERTIES</td>
+            <td class="title-cell muted">Mo Properties is pleased to offer this luxury 5 bedrooms Vil</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-15441788.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9250000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.25MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">5,081 sqft</td>
+            <td class="muted">1,864 AED/sqft</td>
+            <td class="agent-cell">Moaaz Jabbaro</td>
+            <td class="agency-cell muted">CASABELLA LUXURY REAL EST</td>
+            <td class="title-cell muted">Exclusively presented by Casabella Luxury Real Estate, this </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16323779.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9400000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.40MM</td>
+            <td class="muted">5,503 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,708 AED/sqft</td>
+            <td class="agent-cell">Nodirjon Kadirov</td>
+            <td class="agency-cell muted">Star 5 Realty Real Estate</td>
+            <td class="title-cell muted">Star 5 Realty Real Estate L.L.C is delighted to present this</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16317992.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.50MM</td>
+            <td class="muted">4,900 sqft</td>
+            <td class="muted">6,500 sqft</td>
+            <td class="muted">1,939 AED/sqft</td>
+            <td class="agent-cell">Akram Hantoli</td>
+            <td class="agency-cell muted">Blue Palace Real Estate</td>
+            <td class="title-cell muted">The Acres Phase II</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2Pl08t1ss2i.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.50MM</td>
+            <td class="muted">4,874 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,949 AED/sqft</td>
+            <td class="agent-cell">Abdullah Syed</td>
+            <td class="agency-cell muted">KEY WORTH PROPERTIES</td>
+            <td class="title-cell muted">Key worth properties proudly offering 5-bedroom G+2 villa, o</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15448557.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9600000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.60MM</td>
+            <td class="muted">5,035 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,907 AED/sqft</td>
+            <td class="agent-cell">Mevand Wassel</td>
+            <td class="agency-cell muted">Knight Frank</td>
+            <td class="title-cell muted">Knight Frank is proud to present this exceptional five bedro</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-15565986.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9700000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.70MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">5,656 sqft</td>
+            <td class="muted">1,955 AED/sqft</td>
+            <td class="agent-cell">Lewis Scholfield</td>
+            <td class="agency-cell muted">White & Co Real Estate</td>
+            <td class="title-cell muted">Lewis and White and Co exclusively present The Acres, a prem</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15756732.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="9850000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">9.85MM</td>
+            <td class="muted">5,363 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,837 AED/sqft</td>
+            <td class="agent-cell">Mohamed Gamal</td>
+            <td class="agency-cell muted">M G L REAL ESTATE</td>
+            <td class="title-cell muted">Meraas' premium villa collection, The Acres, is located in D</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-16233446.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10000000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.00MM</td>
+            <td class="muted">4,752 sqft</td>
+            <td class="muted">8,526 sqft</td>
+            <td class="muted">2,104 AED/sqft</td>
+            <td class="agent-cell">HELCOO REAL ESTATE L.L.C</td>
+            <td class="agency-cell muted">HELCOO REAL ESTATE S.O.C</td>
+            <td class="title-cell muted">Presented by Helcoo Real Estate</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-15913639.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10000000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.00MM</td>
+            <td class="muted">4,968 sqft</td>
+            <td class="muted">6,500 sqft</td>
+            <td class="muted">2,013 AED/sqft</td>
+            <td class="agent-cell">Shivani Manchanda</td>
+            <td class="agency-cell muted">DASH CITY SPACE REAL ESTA</td>
+            <td class="title-cell muted">Dash Capital is proud to exclusively present this exceptiona</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16277772.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10200000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.20MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">6,000 sqft</td>
+            <td class="muted">2,056 AED/sqft</td>
+            <td class="agent-cell">Anife Osmanova</td>
+            <td class="agency-cell muted">Eplog Properties</td>
+            <td class="title-cell muted">Discover luxury and elegance in The Acres with this stunning</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-2Pks1Kvrwcy.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10299999">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.30MM</td>
+            <td class="muted">5,253 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,961 AED/sqft</td>
+            <td class="agent-cell">Hu Di Zhen</td>
+            <td class="agency-cell muted">Ipek & Partners Real Esta</td>
+            <td class="title-cell muted">Ipek & Partners Real Estate LLC proudly presents this exclus</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-15172878.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10300000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.30MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,076 AED/sqft</td>
+            <td class="agent-cell">Thomas James Elliot</td>
+            <td class="agency-cell muted">White & Co Real Estate</td>
+            <td class="title-cell muted">The Acres by Meraas</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2PpqihSRjeK.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10416000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.42MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,099 AED/sqft</td>
+            <td class="agent-cell">Ayaz Salman</td>
+            <td class="agency-cell muted">Xperience Realty Real Est</td>
+            <td class="title-cell muted">Xperience Realty proudly presents this 5-Bedroom Villa for S</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2Pv1gdCRdM8.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.50MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,116 AED/sqft</td>
+            <td class="agent-cell">Inayat Vastani</td>
+            <td class="agency-cell muted">Driven Properties</td>
+            <td class="title-cell muted">A rare community of stand-alone villas and mansions surround</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2PeWp0aIZ04.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.50MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,116 AED/sqft</td>
+            <td class="agent-cell">Sergii Pysaruk</td>
+            <td class="agency-cell muted">LUXE VISTA PROPERTIES</td>
+            <td class="title-cell muted">Luxe Vista Properties is excited to present this 5BR Villa i</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-16322261.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.50MM</td>
+            <td class="muted">5,268 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,993 AED/sqft</td>
+            <td class="agent-cell">Sarah Rifai</td>
+            <td class="agency-cell muted">REAPLUXE</td>
+            <td class="title-cell muted">REAPLUXE Real Estate Brokers L.L.C. is delighted to present </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-16020831.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10516000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.52MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">6,308 sqft</td>
+            <td class="muted">2,119 AED/sqft</td>
+            <td class="agent-cell">Mohamed Adnan Reza</td>
+            <td class="agency-cell muted">Union Square House Real E</td>
+            <td class="title-cell muted">Limited Units | 65 Percent Payment Plan Until 2027 | A Grade</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16308612.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10716000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.72MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">6,308 sqft</td>
+            <td class="muted">2,160 AED/sqft</td>
+            <td class="agent-cell">Doni Mehta</td>
+            <td class="agency-cell muted">Sky View Real Estate - He</td>
+            <td class="title-cell muted">Exclusive 5-Bedroom Luxury Villa | The Acres by Meraas | AED</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-14949431.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10716000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.72MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,160 AED/sqft</td>
+            <td class="agent-cell">Mohammed Hassan</td>
+            <td class="agency-cell muted">Unique Properties</td>
+            <td class="title-cell muted">Unique Properties is pleased to offer this Premium 5BR villa</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16122732.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="10800000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">10.80MM</td>
+            <td class="muted">4,752 sqft</td>
+            <td class="muted">8,945 sqft</td>
+            <td class="muted">2,273 AED/sqft</td>
+            <td class="agent-cell">Ilya Parshikov</td>
+            <td class="agency-cell muted">PERCENT &CO REAL ESTATE</td>
+            <td class="title-cell muted">Percent&Co Real Estate is pleased present to your attention </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15899129.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="11500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">11.50MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,318 AED/sqft</td>
+            <td class="agent-cell">Paresh Kamlani</td>
+            <td class="agency-cell muted">Homes 4 Life - Town Squar</td>
+            <td class="title-cell muted">The Acres by Meraas is a premium villa community designed ar</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-15750508.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="11600000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">11.60MM</td>
+            <td class="muted">4,752 sqft</td>
+            <td class="muted">7,034 sqft</td>
+            <td class="muted">2,441 AED/sqft</td>
+            <td class="agent-cell">—</td>
+            <td class="agency-cell muted">—</td>
+            <td class="title-cell muted"></td>
+            <td><span class="dom dom-fresh">3j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16299471.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="12500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">12.50MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">6,546 sqft</td>
+            <td class="muted">2,519 AED/sqft</td>
+            <td class="agent-cell">Sajawal Bashir</td>
+            <td class="agency-cell muted">Realty Force Real Estate </td>
+            <td class="title-cell muted">Property Features:</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-14750697.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="12500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">12.50MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">8,096 sqft</td>
+            <td class="muted">2,519 AED/sqft</td>
+            <td class="agent-cell">Tasawar Iqbal</td>
+            <td class="agency-cell muted">fam Properties - Branch 4</td>
+            <td class="title-cell muted">Brought to you by fam Properties, this 5 Bedroom Villa is lo</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16026352.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="12500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">12.50MM</td>
+            <td class="muted">4,962 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,519 AED/sqft</td>
+            <td class="agent-cell">Muhammad Waqas</td>
+            <td class="agency-cell muted">Eplog Properties</td>
+            <td class="title-cell muted">Experience the essence of modern luxury at The Acres, where </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2PkvLl8AJ6m.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="C" data-price="12500000">
+            <td><span class="type-dot" style="background:#4f8ef7">C</span></td>
+            <td class="price-cell">12.50MM</td>
+            <td class="muted">4,752 sqft</td>
+            <td class="muted">7,373 sqft</td>
+            <td class="muted">2,630 AED/sqft</td>
+            <td class="agent-cell">—</td>
+            <td class="agency-cell muted">—</td>
+            <td class="title-cell muted"></td>
+            <td><span class="dom dom-fresh">3j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-2Ptj3uwOWI4.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="10100000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">10.10MM</td>
+            <td class="muted">5,982 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,688 AED/sqft</td>
+            <td class="agent-cell">Theodoros Chimonides</td>
+            <td class="agency-cell muted">Primo International Branc</td>
+            <td class="title-cell muted">Primo Capital Real Estate proudly presents this exquisite 5-</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-2PZJSCwrFaK.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="11000000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">11.00MM</td>
+            <td class="muted">6,001 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,833 AED/sqft</td>
+            <td class="agent-cell">Amel Labidi</td>
+            <td class="agency-cell muted">Driven Properties</td>
+            <td class="title-cell muted">Brought to you by Driven Properties, this 5 Bedroom Villa is</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-2PZPk8y75MG.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="11000000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">11.00MM</td>
+            <td class="muted">6,000 sqft</td>
+            <td class="muted">6,460 sqft</td>
+            <td class="muted">1,833 AED/sqft</td>
+            <td class="agent-cell">Moaaz Jabbaro</td>
+            <td class="agency-cell muted">CASABELLA LUXURY REAL EST</td>
+            <td class="title-cell muted">Exclusively presented by Casabella Luxury Real Estate, this </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16323670.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="11300000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">11.30MM</td>
+            <td class="muted">6,001 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,883 AED/sqft</td>
+            <td class="agent-cell">Jamshid Abdullaev</td>
+            <td class="agency-cell muted">Vostok Real Estate</td>
+            <td class="title-cell muted">Uncover a modern luxury masterpiece in The Acres by Meraas, </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-15382558.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="11300000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">11.30MM</td>
+            <td class="muted">6,001 sqft</td>
+            <td class="muted">6,296 sqft</td>
+            <td class="muted">1,883 AED/sqft</td>
+            <td class="agent-cell">Alaa Eddine Boulkessair</td>
+            <td class="agency-cell muted">Coldwell Banker - Dubai M</td>
+            <td class="title-cell muted">Coldwell Banker is pleased to present a stunning standalone </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16254712.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="11300000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">11.30MM</td>
+            <td class="muted">6,001 sqft</td>
+            <td class="muted">6,297 sqft</td>
+            <td class="muted">1,883 AED/sqft</td>
+            <td class="agent-cell">Daniel Smith</td>
+            <td class="agency-cell muted">Allsopp & Allsopp - Devel</td>
+            <td class="title-cell muted">Sought After Layout | Spacious 5 Bed Villa</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-15983117.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="11500000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">11.50MM</td>
+            <td class="muted">6,002 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,916 AED/sqft</td>
+            <td class="agent-cell">Venera Zagidullina</td>
+            <td class="agency-cell muted">BILLIONAIRE HOMES REAL ES</td>
+            <td class="title-cell muted">Billionaire Homes Real Estate is delighted to present you th</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2PhlgmdnGO8.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="11550000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">11.55MM</td>
+            <td class="muted">5,944 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,943 AED/sqft</td>
+            <td class="agent-cell">Nastassia  Kirchmayr</td>
+            <td class="agency-cell muted">MO PROPERTIES</td>
+            <td class="title-cell muted">Mo Properties is pleased to offer this luxury 5 bedrooms Vil</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15780260.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row row-hot" data-type="E" data-price="11565750">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">11.57MM</td>
+            <td class="muted">5,944 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,946 AED/sqft</td>
+            <td class="agent-cell">Rajan Sareen</td>
+            <td class="agency-cell muted">RIDGEVIEW PROPERTIES</td>
+            <td class="title-cell muted">Ridgeview Properties present this 5-Bedroom + Maid’s Room Vi</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15187550.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="E" data-price="12000000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">12.00MM</td>
+            <td class="muted">6,001 sqft</td>
+            <td class="muted">6,583 sqft</td>
+            <td class="muted">2,000 AED/sqft</td>
+            <td class="agent-cell">Tyrese Kandler</td>
+            <td class="agency-cell muted">LUXURY RESIDENCES REAL ES</td>
+            <td class="title-cell muted">Introducing a sophisticated 5-bedroom villa in The Acres, an</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2Pv0WAAitLE.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="E" data-price="12000000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">12.00MM</td>
+            <td class="muted">6,001 sqft</td>
+            <td class="muted">6,337 sqft</td>
+            <td class="muted">2,000 AED/sqft</td>
+            <td class="agent-cell">Mohammed Fares</td>
+            <td class="agency-cell muted">ENGEL & VÖLKERS Dubai</td>
+            <td class="title-cell muted">Engel and Voelkers is pleased to offer this exceptional 5-be</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15994283.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="E" data-price="12500000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">12.50MM</td>
+            <td class="muted">6,000 sqft</td>
+            <td class="muted">7,300 sqft</td>
+            <td class="muted">2,083 AED/sqft</td>
+            <td class="agent-cell">Akram Hantoli</td>
+            <td class="agency-cell muted">Blue Palace Real Estate</td>
+            <td class="title-cell muted">The Acres Phase 1</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2PkzCmJ1bNo.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="E" data-price="13714280">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">13.71MM</td>
+            <td class="muted">6,004 sqft</td>
+            <td class="muted">6,790 sqft</td>
+            <td class="muted">2,284 AED/sqft</td>
+            <td class="agent-cell">Nibal Al Masry</td>
+            <td class="agency-cell muted">Reap Real Estate Brokers</td>
+            <td class="title-cell muted">Discover the perfect combination of luxury, space, and comfo</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2PtLAqW8MtM.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="E" data-price="14000000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">14.00MM</td>
+            <td class="muted">6,001 sqft</td>
+            <td class="muted">6,296 sqft</td>
+            <td class="muted">2,333 AED/sqft</td>
+            <td class="agent-cell">Lewis Scholfield</td>
+            <td class="agency-cell muted">White & Co Real Estate</td>
+            <td class="title-cell muted">Lewis and White and Co proudly presents The Acres — a premiu</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16016764.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="E" data-price="14350900">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">14.35MM</td>
+            <td class="muted">5,944 sqft</td>
+            <td class="muted">8,504 sqft</td>
+            <td class="muted">2,414 AED/sqft</td>
+            <td class="agent-cell">Daria Berestovitckaia - Mirza</td>
+            <td class="agency-cell muted">Dar Al Aqar Real Estate</td>
+            <td class="title-cell muted">Dar Al Aqar is pleased to offer you this 5 Bedroom Villa in </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2PUgRfVUDLM.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="E" data-price="14900000">
+            <td><span class="type-dot" style="background:#2ecc71">E</span></td>
+            <td class="price-cell">14.90MM</td>
+            <td class="muted">5,944 sqft</td>
+            <td class="muted">10,201 sqft</td>
+            <td class="muted">2,507 AED/sqft</td>
+            <td class="agent-cell">Daria Berestovitckaia - Mirza</td>
+            <td class="agency-cell muted">Dar Al Aqar Real Estate</td>
+            <td class="title-cell muted">Dar Al Aqar is pleased to offer you the biggest plot Villa i</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-16288944.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="F" data-price="9999999">
+            <td><span class="type-dot" style="background:#f39c12">F</span></td>
+            <td class="price-cell">10.00MM</td>
+            <td class="muted">6,420 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,557 AED/sqft</td>
+            <td class="agent-cell">Shoaib Khan</td>
+            <td class="agency-cell muted">MILLENNIAL MONEY REAL EST</td>
+            <td class="title-cell muted">Millennial Money Real Estate LLC proudly presents this luxur</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-2Pq6ZXyRDcG.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="F" data-price="11500000">
+            <td><span class="type-dot" style="background:#f39c12">F</span></td>
+            <td class="price-cell">11.50MM</td>
+            <td class="muted">6,292 sqft</td>
+            <td class="muted">6,292 sqft</td>
+            <td class="muted">1,828 AED/sqft</td>
+            <td class="agent-cell">Avi Sharma</td>
+            <td class="agency-cell muted">MAKE MY HOME REAL ESTATE</td>
+            <td class="title-cell muted">Welcome to Make My Home Real Estate. With decades of experie</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16146047.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="F" data-price="12500000">
+            <td><span class="type-dot" style="background:#f39c12">F</span></td>
+            <td class="price-cell">12.50MM</td>
+            <td class="muted">6,546 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,910 AED/sqft</td>
+            <td class="agent-cell">—</td>
+            <td class="agency-cell muted">—</td>
+            <td class="title-cell muted"></td>
+            <td><span class="dom dom-fresh">3j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2Q1c8LBL8lM.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13072110">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.07MM</td>
+            <td class="muted">7,513 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,740 AED/sqft</td>
+            <td class="agent-cell">Reda Elsayed Mohamed </td>
+            <td class="agency-cell muted">Harbor Real Estate - Prop</td>
+            <td class="title-cell muted">Harbor Real Estate is proud to introduce this stunning 5-bed</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15422208.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13225780">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.23MM</td>
+            <td class="muted">7,643 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,730 AED/sqft</td>
+            <td class="agent-cell">Reda Elsayed Mohamed </td>
+            <td class="agency-cell muted">Harbor Real Estate - Prop</td>
+            <td class="title-cell muted">Harbor Real Estate is proud to introduce this stunning 5-bed</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15608358.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13500000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.50MM</td>
+            <td class="muted">9,966 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,355 AED/sqft</td>
+            <td class="agent-cell">Calin Indrecan</td>
+            <td class="agency-cell muted">MO PROPERTIES</td>
+            <td class="title-cell muted">Mo Properties is pleased to offer this luxury 5 bedrooms Vil</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15337767.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13698220">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.70MM</td>
+            <td class="muted">7,363 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,860 AED/sqft</td>
+            <td class="agent-cell">Reda Elsayed Mohamed </td>
+            <td class="agency-cell muted">Harbor Real Estate - Prop</td>
+            <td class="title-cell muted">Harbor Real Estate  is proud to introduce this stunning 5-be</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-15608349.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13800000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.80MM</td>
+            <td class="muted">6,908 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,998 AED/sqft</td>
+            <td class="agent-cell">Muhammad Waseem</td>
+            <td class="agency-cell muted">HOUSE & HEDGES REAL ESTAT</td>
+            <td class="title-cell muted">House & Hedges Real Estate is pleased to offer this 5 Bedroo</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-2Pv4Ese0BRA.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13800000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.80MM</td>
+            <td class="muted">11,940 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,156 AED/sqft</td>
+            <td class="agent-cell">Hani Aqrabawi</td>
+            <td class="agency-cell muted">MO PROPERTIES</td>
+            <td class="title-cell muted">Mo Properties is pleased to offer this luxury 5 bedrooms Vil</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-16225251.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13848900">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.85MM</td>
+            <td class="muted">7,367 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,880 AED/sqft</td>
+            <td class="agent-cell">Nibal Al Masry</td>
+            <td class="agency-cell muted">Reap Real Estate Brokers</td>
+            <td class="title-cell muted">REAP Real Estate Brokers LLC wants you to secure your future</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2PtKxMSvWts.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13854200">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.85MM</td>
+            <td class="muted">8,674 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,597 AED/sqft</td>
+            <td class="agent-cell">Nibal Al Masry</td>
+            <td class="agency-cell muted">Reap Real Estate Brokers</td>
+            <td class="title-cell muted">REAP Real Estate Brokers proudly market hhis exquisite 5-bed</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2PtL2JLIKYK.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="13966560">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">13.97MM</td>
+            <td class="muted">9,663 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,445 AED/sqft</td>
+            <td class="agent-cell">Nibal Al Masry</td>
+            <td class="agency-cell muted">Reap Real Estate Brokers</td>
+            <td class="title-cell muted">REAP Real Brokers LLC proud to present this exceptional vill</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-2PtKqMd2PCK.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="14200000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">14.20MM</td>
+            <td class="muted">9,583 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,482 AED/sqft</td>
+            <td class="agent-cell">Sunil Chhipa</td>
+            <td class="agency-cell muted">SURE REAL ESTATE</td>
+            <td class="title-cell muted">SURE Real Estate offers this 5 bedroom villa for sale in The</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-1-16336442.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="14930000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">14.93MM</td>
+            <td class="muted">9,049 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,650 AED/sqft</td>
+            <td class="agent-cell">Kadir Khan</td>
+            <td class="agency-cell muted">Sky View Real Estate Brok</td>
+            <td class="title-cell muted">The Acres provides a peaceful home with a distinctive featur</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-2PtO92TOGFE.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="14990000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">14.99MM</td>
+            <td class="muted">8,794 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,705 AED/sqft</td>
+            <td class="agent-cell">Serdar Gurbanov</td>
+            <td class="agency-cell muted">C B A REAL ESTATE</td>
+            <td class="title-cell muted">Step inside this spectacular 5-bedroom residence and experie</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-15175152.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="15000000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">15.00MM</td>
+            <td class="muted">8,717 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,721 AED/sqft</td>
+            <td class="agent-cell">Matthew Miller</td>
+            <td class="agency-cell muted">TLOTT PROPERTIES</td>
+            <td class="title-cell muted">Presenting a rare opportunity to own a 5-bedroom villa in Th</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-16114287.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="15542000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">15.54MM</td>
+            <td class="muted">9,539 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,629 AED/sqft</td>
+            <td class="agent-cell">Zhanna Mikhanova</td>
+            <td class="agency-cell muted">FIDES PROPERTIES</td>
+            <td class="title-cell muted">Discover The Acres Estates, an exclusive community in Dubail</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-15494933.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="15693000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">15.69MM</td>
+            <td class="muted">8,154 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,925 AED/sqft</td>
+            <td class="agent-cell">Hanika Hiranandani</td>
+            <td class="agency-cell muted">Union Square House Real E</td>
+            <td class="title-cell muted">Contemporary 5-Bedroom Villa for Sale in The Acres, Dubai La</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-2PtPRsF3DA8.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="15990000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">15.99MM</td>
+            <td class="muted">7,396 sqft</td>
+            <td class="muted">8,317 sqft</td>
+            <td class="muted">2,162 AED/sqft</td>
+            <td class="agent-cell">Ryan Obeid</td>
+            <td class="agency-cell muted">Provident Real Estate</td>
+            <td class="title-cell muted">Luxurious 5-bedroom villa in the prestigious The Acres commu</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-15757012.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="16068000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">16.07MM</td>
+            <td class="muted">9,884 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,626 AED/sqft</td>
+            <td class="agent-cell">Zhanna Mikhanova</td>
+            <td class="agency-cell muted">FIDES PROPERTIES</td>
+            <td class="title-cell muted">Discover The Acres Estates, an exclusive community in Dubail</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-13980758.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="16083000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">16.08MM</td>
+            <td class="muted">9,964 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,614 AED/sqft</td>
+            <td class="agent-cell">Zhanna Mikhanova</td>
+            <td class="agency-cell muted">FIDES PROPERTIES</td>
+            <td class="title-cell muted">Discover The Acres Estates, an exclusive community in Dubail</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-3-13981103.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="16200000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">16.20MM</td>
+            <td class="muted">10,406 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">1,557 AED/sqft</td>
+            <td class="agent-cell">Nikita Tyagi</td>
+            <td class="agency-cell muted">Lux Empire Properties</td>
+            <td class="title-cell muted">The Acres Estates Mansion for sale.</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-2PSzybffLxw.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="16274000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">16.27MM</td>
+            <td class="muted">7,397 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,200 AED/sqft</td>
+            <td class="agent-cell">Samir Aipov</td>
+            <td class="agency-cell muted">Property Network</td>
+            <td class="title-cell muted">Property Network is delighted to present this exquisite 5-be</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-13853156.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="16500000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">16.50MM</td>
+            <td class="muted">7,396 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,231 AED/sqft</td>
+            <td class="agent-cell">Dinara Munbayeva</td>
+            <td class="agency-cell muted">Driven Properties</td>
+            <td class="title-cell muted">Brought to you by Driven Properties, this 5 Bedroom Villa is</td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-dubai-land-the-acres-the-acres-phase-2-16244868.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+        <tr class="listing-row" data-type="H" data-price="19000000">
+            <td><span class="type-dot" style="background:#a855f7">H</span></td>
+            <td class="price-cell">19.00MM</td>
+            <td class="muted">9,379 sqft</td>
+            <td class="muted">—</td>
+            <td class="muted">2,026 AED/sqft</td>
+            <td class="agent-cell">Neveen Abdulahad</td>
+            <td class="agency-cell muted">SIGNATURE COLLECTION REAL</td>
+            <td class="title-cell muted">Presented by Signature Collection Realty Dubai most trusted </td>
+            <td><span class="dom dom-fresh">4j</span></td>
+            <td><a href="https://www.propertyfinder.ae/en/plp/buy/villa-for-sale-dubai-wadi-al-safa-7-15549097.html" target="_blank" class="pf-btn">PF</a> </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ ANALYTICS ══════════════════════════════════════════════════════ -->
+<div id="page-analytics" class="page-section">
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Distribution des prix — Type C</div>
+      <div class="chart-container" style="height:220px"><canvas id="distC"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Distribution des prix — Type E</div>
+      <div class="chart-container" style="height:220px"><canvas id="distE"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <div class="card-title">Prix/sqft par type (scatter)</div>
+      <div class="chart-container" style="height:260px"><canvas id="ppsqftChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Nombre de listings actifs (evolution)</div>
+      <div class="chart-container" style="height:260px"><canvas id="countChart"></canvas></div>
+    </div>
+  </div>
+
+  <div style="margin-top:16px" class="card">
+    <div class="card-title">Snapshots marché</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Total</th><th>C floor</th><th>E floor</th><th>H floor</th><th>Nouveaux</th><th>Retirés</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="muted">2026-03-08T12:00</td><td>107</td><td class="price-cell" style="color:var(--C)">6.40MM</td><td class="price-cell" style="color:var(--E)">11.55MM</td><td class="price-cell" style="color:var(--H)">12.75MM</td><td>—</td><td>—</td><td class="muted" style="font-size:11px;max-width:200px">Snapshot initial. ~107 listings 5BR The Acres sur PF.</td></tr><tr><td class="muted">2026-03-10T10:03</td><td>241</td><td class="price-cell" style="color:var(--C)">6.40MM</td><td class="price-cell" style="color:var(--E)">8.60MM</td><td class="price-cell" style="color:var(--H)">10.00MM</td><td>4</td><td>—</td><td class="muted" style="font-size:11px;max-width:200px">Morning scrape 10/03 10h. Munib 6.4M confirmed active, deadline reply 11/03. 4 n</td></tr><tr><td class="muted">2026-03-11T10:05</td><td>145</td><td class="price-cell" style="color:var(--C)">8.30MM</td><td class="price-cell" style="color:var(--E)">8.60MM</td><td class="price-cell" style="color:var(--H)">10.00MM</td><td>2</td><td>1</td><td class="muted" style="font-size:11px;max-width:200px">11/03 10h00. Munib 6.4M (2PyJ12mOC4O) retiré PF. Nouveau plancher Type C = 8.3M </td></tr><tr><td class="muted">2026-03-11T18:03</td><td>147</td><td class="price-cell" style="color:var(--C)">8.30MM</td><td class="price-cell" style="color:var(--E)">11.00MM</td><td class="price-cell" style="color:var(--H)">10.00MM</td><td>2</td><td>—</td><td class="muted" style="font-size:11px;max-width:200px">Scrape 18h00 Dubai. Marché stable. +2 listings vs matin (145→147). Planchers inc</td></tr><tr><td class="muted">2026-03-12T10:04</td><td>69</td><td class="price-cell" style="color:var(--C)">8.30MM</td><td class="price-cell" style="color:var(--E)">8.60MM</td><td class="price-cell" style="color:var(--H)">10.00MM</td><td>—</td><td>—</td><td class="muted" style="font-size:11px;max-width:200px">12/03 10h00 — planchers stables, 5 nouveaux listings Type C 8.5M, PF cleanup 147</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ HISTORY ════════════════════════════════════════════════════════ -->
+<div id="page-history" class="page-section">
+  <div class="section-title">Listings avec changements de prix détectés</div>
+  <div class="muted" style="padding:20px">Aucun changement de prix détecté pour le moment — données insuffisantes (tracking depuis le 08/03).</div>
+</div>
+
+<!-- ══ CONTACTS ═══════════════════════════════════════════════════════ -->
+<div id="page-contacts" class="page-section">
+
+  <div class="section">
+    <div class="section-title">Contacts actifs</div>
+    <div class="contacts-grid">
+        <div class="ccard c-arch">
+            <div class="ccard-header">
+                <span class="ccard-name">Amel</span>
+                <span class="badge b-arch">🗃️ Archivé</span>
+            </div>
+            <div class="ccard-meta">Elegance is a lifestyle · Contacté 2026-03-06 · 11,000,000 AED </div>
+            
+            <div class="cmessages">
+                <div class="cmsg"><span class="clabel">Envoyé :</span> <span class="ctext">Sure we can maybe organizer that next week</span></div>
+                <div class="cmsg"><span class="clabel">Réponse :</span> <em class="creply">Ur more then welcome anytime 👍</em> <span class="ctime">2026-03-06 22:17</span></div>
+            </div>
+            <div class="cnote">📞 12/03/2026 à 13h14 : Amel a appelé via PF UAE relay (📞 971568039731 visible dans chat Property Finder UAE à 13h14). Appel entrant non décroché ou manqué — proactive outreach depuis numéro archivé.</div>
+        </div>
+        <div class="ccard c-wait">
+            <div class="ccard-header">
+                <span class="ccard-name">Kingsley Kwofie</span>
+                <span class="badge b-wait">⏳ En attente</span>
+            </div>
+            <div class="ccard-meta">unknown · Contacté 2026-03-11 · — <a href="https://www.propertyfinder.ae/go/BCCJ7Q5QYWF7QGV2TGMGEQ69YM/en?attempt_id=M3EHrMgLpnJRxEDJjeY4WT" target="_blank" class="pf-btn">PF →</a></div>
+            <span class="dl soon">🟠 Demain (2026-03-14)</span>
+            <div class="cmessages">
+                <div class="cmsg"><span class="clabel">Envoyé :</span> <span class="ctext">Hi, following up on my inquiry for your listing. I'm ready to proceed — could you confirm the cluster location…</span></div>
+                <div class="cmsg"><span class="clabel">Réponse :</span> <em class="creply">thank you</em> <span class="ctime">2026-03-11 20:34</span></div>
+            </div>
+            <div class="cnote">✅ Check WA 12/03 à 21h09 : Kingsley a envoyé 3 messages à 20h18 (Good evening / lights working? / landlord speaking) — concerne l'appartement locatif de Nassim, PAS The Acres. Aucune réponse au cluste</div>
+        </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Archivés</div>
+    <div class="arch-list">
+        <div class="arch-row">
+            <span class="arch-name">Munib Oubari</span>
+            <span class="arch-date">2026-03-11</span>
+            <span class="arch-reason">Règle 3 jours — silence total depuis le 08/03 à 14h27 malgré messages lus (✓✓ bleus) et follow-up du 10/03. Deadline 11/</span>
+        </div>
+        <div class="arch-row">
+            <span class="arch-name">Nastassia Kirchmayr</span>
+            <span class="arch-date">2026-03-09</span>
+            <span class="arch-reason">Règle 3 jours — aucune réponse. Contact réel via PF UAE = 06/03 à 16h11 (WhatsApp confirmé). Deadline 09/03 atteinte. ⚠️</span>
+        </div>
+        <div class="arch-row">
+            <span class="arch-name">type-e-corner-phase1-sold</span>
+            <span class="arch-date">2026-03-07</span>
+            <span class="arch-reason">VENDU (à confirmer — listing toujours actif sur PF le 09/03, Nastassia re-contactée via PF UAE le 06/03)</span>
+        </div></div>
+  </div>
+
+</div>
+
+</div><!-- /main -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title"><span id="modal-title">Historique</span><span class="modal-close" onclick="document.getElementById('modal').classList.remove('show')">✕</span></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ─── CHART DATA ────────────────────────────────────────────────────────
+const floorData = {"labels": ["2026-03-08", "2026-03-10", "2026-03-11", "2026-03-11", "2026-03-12"], "datasets": [{"label": "Type C floor", "data": [6.4, 6.4, 8.3, 8.3, 8.3], "borderColor": "#4f8ef7", "backgroundColor": "transparent", "tension": 0.3, "pointRadius": 5}, {"label": "Type E floor", "data": [11.55, 8.6, 8.6, 11.0, 8.6], "borderColor": "#2ecc71", "backgroundColor": "transparent", "tension": 0.3, "pointRadius": 5}, {"label": "Type H floor", "data": [12.75, 10.0, 10.0, 10.0, 10.0], "borderColor": "#a855f7", "backgroundColor": "transparent", "tension": 0.3, "pointRadius": 5}]};
+const countData = {"labels": ["2026-03-08", "2026-03-10", "2026-03-11", "2026-03-11", "2026-03-12"], "data": [107, 241, 145, 147, 69]};
+const distC = {"labels": ["6.0M", "6.5M", "7.0M", "7.5M", "8.0M", "8.5M", "9.0M", "9.5M", "10.0M", "10.5M", "11.0M", "11.5M", "12.0M", "12.5M"], "data": [1, 0, 0, 0, 5, 10, 11, 5, 6, 7, 0, 2, 0, 4]};
+const distE = {"labels": ["10.0M", "10.5M", "11.0M", "11.5M", "12.0M", "12.5M", "13.0M", "13.5M", "14.0M", "14.5M"], "data": [1, 0, 5, 3, 2, 1, 0, 1, 2, 1]};
+const ppsqftData = {"C": [{"x": 4964, "y": 1289}, {"x": 5468, "y": 1490}, {"x": 5000, "y": 1660}, {"x": 4752, "y": 1768}, {"x": 4752, "y": 1768}, {"x": 5083, "y": 1670}, {"x": 4963, "y": 1713}, {"x": 4962, "y": 1713}, {"x": 5306, "y": 1602}, {"x": 4962, "y": 1713}, {"x": 4962, "y": 1723}, {"x": 5081, "y": 1687}, {"x": 5037, "y": 1707}, {"x": 5560, "y": 1556}, {"x": 5558, "y": 1556}, {"x": 5126, "y": 1736}, {"x": 4962, "y": 1814}, {"x": 4908, "y": 1834}, {"x": 5138, "y": 1752}, {"x": 5090, "y": 1788}, {"x": 4962, "y": 1834}, {"x": 4962, "y": 1844}, {"x": 4962, "y": 1853}, {"x": 4994, "y": 1842}, {"x": 4994, "y": 1842}, {"x": 4962, "y": 1864}, {"x": 5503, "y": 1708}, {"x": 4900, "y": 1939}, {"x": 4874, "y": 1949}, {"x": 5035, "y": 1907}, {"x": 4962, "y": 1955}, {"x": 5363, "y": 1837}, {"x": 4752, "y": 2104}, {"x": 4968, "y": 2013}, {"x": 4962, "y": 2056}, {"x": 5253, "y": 1961}, {"x": 4962, "y": 2076}, {"x": 4962, "y": 2099}, {"x": 4962, "y": 2116}, {"x": 4962, "y": 2116}, {"x": 5268, "y": 1993}, {"x": 4962, "y": 2119}, {"x": 4962, "y": 2160}, {"x": 4962, "y": 2160}, {"x": 4752, "y": 2273}, {"x": 4962, "y": 2318}, {"x": 4752, "y": 2441}, {"x": 4962, "y": 2519}, {"x": 4962, "y": 2519}, {"x": 4962, "y": 2519}, {"x": 4752, "y": 2630}], "E": [{"x": 5982, "y": 1688}, {"x": 6001, "y": 1833}, {"x": 6000, "y": 1833}, {"x": 6001, "y": 1883}, {"x": 6001, "y": 1883}, {"x": 6001, "y": 1883}, {"x": 6002, "y": 1916}, {"x": 5944, "y": 1943}, {"x": 5944, "y": 1946}, {"x": 6001, "y": 2000}, {"x": 6001, "y": 2000}, {"x": 6000, "y": 2083}, {"x": 6004, "y": 2284}, {"x": 6001, "y": 2333}, {"x": 5944, "y": 2414}, {"x": 5944, "y": 2507}], "F": [{"x": 6421, "y": 1557}, {"x": 6292, "y": 1828}, {"x": 6546, "y": 1910}], "H": [{"x": 7513, "y": 1740}, {"x": 7643, "y": 1730}, {"x": 9966, "y": 1355}, {"x": 7363, "y": 1860}, {"x": 6908, "y": 1998}, {"x": 11940, "y": 1156}, {"x": 7367, "y": 1880}, {"x": 8674, "y": 1597}, {"x": 9663, "y": 1445}, {"x": 9583, "y": 1482}, {"x": 9049, "y": 1650}, {"x": 8794, "y": 1705}, {"x": 8717, "y": 1721}, {"x": 9539, "y": 1629}, {"x": 8154, "y": 1925}, {"x": 7396, "y": 2162}, {"x": 9884, "y": 1626}, {"x": 9964, "y": 1614}, {"x": 10406, "y": 1557}, {"x": 7397, "y": 2200}, {"x": 7396, "y": 2231}, {"x": 9379, "y": 2026}]};
+
+Chart.defaults.color = '#7a7f9a';
+Chart.defaults.borderColor = '#2a2f4a';
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+Chart.defaults.font.size = 11;
+
+let chartsInitialized = {};
+
+function initCharts(page) {
+  if (chartsInitialized[page]) return;
+  chartsInitialized[page] = true;
+
+  if (page === 'overview') {
+    new Chart(document.getElementById('floorChart'), {
+      type: 'line',
+      data: floorData,
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#7a7f9a', usePointStyle: true, pointStyle: 'circle', padding: 16 } },
+          tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.raw + 'M AED' } }
+        },
+        scales: {
+          x: { grid: { color: '#2a2f4a' }, ticks: { color: '#7a7f9a' } },
+          y: { grid: { color: '#2a2f4a' }, ticks: { color: '#7a7f9a', callback: v => v + 'M' } }
+        }
+      }
+    });
+  }
+
+  if (page === 'analytics') {
+    // Distribution C
+    if (distC.labels && distC.labels.length) {
+      new Chart(document.getElementById('distC'), {
+        type: 'bar',
+        data: { labels: distC.labels, datasets: [{ data: distC.data, backgroundColor: 'rgba(79,142,247,0.6)', borderColor: '#4f8ef7', borderWidth: 1, borderRadius: 4 }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ color:'#2a2f4a' } }, y:{ grid:{ color:'#2a2f4a' }, ticks:{ stepSize:1 } } } }
+      });
+    }
+    // Distribution E
+    if (distE.labels && distE.labels.length) {
+      new Chart(document.getElementById('distE'), {
+        type: 'bar',
+        data: { labels: distE.labels, datasets: [{ data: distE.data, backgroundColor: 'rgba(46,204,113,0.6)', borderColor: '#2ecc71', borderWidth: 1, borderRadius: 4 }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ color:'#2a2f4a' } }, y:{ grid:{ color:'#2a2f4a' }, ticks:{ stepSize:1 } } } }
+      });
+    }
+    // Price per sqft scatter
+    const typeColors = {'C':'#4f8ef7','E':'#2ecc71','F':'#f39c12','H':'#a855f7'};
+    const scatterDatasets = Object.entries(ppsqftData).map(([t, pts]) => ({
+      label: 'Type ' + t, data: pts, backgroundColor: typeColors[t] + '88', pointRadius: 5, pointHoverRadius: 7
+    }));
+    new Chart(document.getElementById('ppsqftChart'), {
+      type: 'scatter',
+      data: { datasets: scatterDatasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color:'#7a7f9a', usePointStyle:true } }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label} · ${ctx.raw.x.toLocaleString()} sqft · ${ctx.raw.y.toLocaleString()} AED/sqft` } } },
+        scales: {
+          x: { grid:{color:'#2a2f4a'}, title:{display:true,text:'BUA (sqft)',color:'#7a7f9a'} },
+          y: { grid:{color:'#2a2f4a'}, title:{display:true,text:'AED/sqft',color:'#7a7f9a'} }
+        }
+      }
+    });
+    // Count over time
+    new Chart(document.getElementById('countChart'), {
+      type: 'bar',
+      data: { labels: countData.labels, datasets: [{ label: 'Listings actifs', data: countData.data, backgroundColor: 'rgba(79,142,247,0.4)', borderColor: '#4f8ef7', borderWidth: 1, borderRadius: 4 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{grid:{color:'#2a2f4a'}}, y:{grid:{color:'#2a2f4a'}} } }
+    });
+  }
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  setTimeout(() => initCharts(name), 50);
+}
+
+function showType(t) {
+  showPage('listings');
+  filterType(t, null);
+  // Highlight correct button
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.filter-btn').forEach(b => { if (b.textContent.includes('Type ' + t)) b.classList.add('active'); });
+}
+
+// ─── LISTINGS FILTER ──────────────────────────────────────────────────
+let currentType = 'all';
+let hotOnly = false;
+
+function filterType(type, btn) {
+  currentType = type;
+  hotOnly = false;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  applyFilters();
+}
+
+function filterHot(btn) {
+  hotOnly = !hotOnly;
+  currentType = 'all';
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (hotOnly && btn) btn.classList.add('active');
+  applyFilters();
+}
+
+function searchListings() { applyFilters(); }
+
+function applyFilters() {
+  const q = (document.getElementById('listSearch').value || '').toLowerCase();
+  const rows = document.querySelectorAll('#listingsBody tr');
+  const targets = {'C':8000000,'E':12000000,'H':13000000};
+  let visible = 0;
+  rows.forEach(row => {
+    const type = row.dataset.type;
+    const price = parseInt(row.dataset.price);
+    const text = row.textContent.toLowerCase();
+    const matchType = currentType === 'all' || type === currentType;
+    const matchHot = !hotOnly || (targets[type] && price < targets[type]);
+    const matchSearch = !q || text.includes(q);
+    const show = matchType && matchHot && matchSearch;
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  const badge = document.getElementById('cnt-all');
+  if (badge) badge.textContent = visible;
+}
+
+function sortTable(col) {
+  const tbody = document.getElementById('listingsBody');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const dir = tbody.dataset.sortDir === 'asc' ? -1 : 1;
+  tbody.dataset.sortDir = dir === 1 ? 'asc' : 'desc';
+  rows.sort((a, b) => {
+    const av = a.cells[col].textContent.replace(/[^\d.]/g,'');
+    const bv = b.cells[col].textContent.replace(/[^\d.]/g,'');
+    return (parseFloat(av) - parseFloat(bv)) * dir;
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────
+function showHistory(id) {
+  const el = document.getElementById('hist_' + id);
+  if (!el) { alert('Pas encore de données multi-dates pour ce listing.'); return; }
+  document.getElementById('modal-title').textContent = 'Historique prix · ' + id;
+  document.getElementById('modal-body').innerHTML = el.innerHTML;
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal')) document.getElementById('modal').classList.remove('show');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initCharts('overview');
+  applyFilters();
+});
+</script>
+</body>
+</html>
